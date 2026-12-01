@@ -7,6 +7,8 @@ Note: `MODE_WORLD_READABLE` / `MODE_WORLD_WRITEABLE` are not an option. Since AP
 - [ ] **1. Insecure `FileProvider` / `ContentProvider`**
   - Declare a provider with `android:exported="true"` or `grantUriPermissions="true"`.
   - Use an overly broad paths XML (e.g. `<files-path path="" />` or `<root-path>`).
+    - [ ] `<files-path path="" />`
+    - [ ] `<root-path>`
   - Malicious app opens `content://com.themis.masvs_storage.<authority>/...` and reads the file.
 
 - [ ] **2. Write to external / shared storage**
