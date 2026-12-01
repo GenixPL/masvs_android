@@ -13,6 +13,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <provider
+            android:name=".StatementsProvider"
+            android:authorities="com.themis.masvs_storage.statements"
+            android:exported="true" />
     </application>
 
 </manifest>

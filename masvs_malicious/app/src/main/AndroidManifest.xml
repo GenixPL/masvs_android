@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <queries>
+        <provider android:authorities="com.themis.masvs_storage.statements" />
+    </queries>
+
     <application
         android:label="masvs_malicious"
         android:theme="@android:style/Theme.Material.NoActionBar">
