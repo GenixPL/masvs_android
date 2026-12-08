@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "masvs_malicious"
+rootProject.name = "check"
 include(":app")

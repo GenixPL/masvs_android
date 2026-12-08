@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.themis.masvs_malicious"
+    namespace = "com.themis.check"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.themis.masvs_malicious"
+        applicationId = "com.themis.check"
         minSdk = 23
         targetSdk = 37
         versionCode = 1

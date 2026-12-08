@@ -3,8 +3,11 @@ package com.themis.masvs_storage
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.database.Cursor
+import android.database.MatrixCursor
 import android.net.Uri
+import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.provider.OpenableColumns
 import java.io.File
 import java.io.FileNotFoundException
 
@@ -32,7 +35,21 @@ class StatementsProvider : ContentProvider() {
         selection: String?,
         selectionArgs: Array<out String>?,
         sortOrder: String?,
-    ): Cursor? = null
+    ): Cursor? {
+        val context = context ?: return null
+        val directory = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            File(context.dataDir, uri.path.orEmpty().removePrefix("/"))
+        } else {
+            TODO("VERSION.SDK_INT < N")
+        }
+        val children = directory.listFiles() ?: return null
+
+        val cursor = MatrixCursor(arrayOf(OpenableColumns.DISPLAY_NAME, "is_directory"))
+        children.forEach { child ->
+            cursor.addRow(arrayOf<Any>(child.name, if (child.isDirectory) 1 else 0))
+        }
+        return cursor
+    }
 
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null
 
