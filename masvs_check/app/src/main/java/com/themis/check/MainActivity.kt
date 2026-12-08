@@ -1,17 +1,20 @@
 package com.themis.check
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import android.content.ContentResolver
+import android.content.pm.PackageManager
+import android.content.pm.ProviderInfo
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,6 +44,8 @@ class MainActivity : ComponentActivity() {
 
     private var statement by mutableStateOf("")
 
+    // region UI
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -56,10 +61,19 @@ class MainActivity : ComponentActivity() {
                     Button(onClick = ::onButtonClick) {
                         Text(text = "Button")
                     }
+                    Button(onClick = ::onProvidersButtonClick) {
+                        Text(text = "Exported providers")
+                    }
                     Text(text = statement, color = Color.White)
                 }
             }
         }
+    }
+
+    private fun onProvidersButtonClick() {
+        Thread {
+            statement = getExportedProviders().mapNotNull { it.authority }.joinToString("\n")
+        }.start()
     }
 
     private fun onButtonClick() {
@@ -74,71 +88,37 @@ class MainActivity : ComponentActivity() {
 //                "Error: ${e.message}"
 //            }
 //
-//            statement += try {
-//                contentResolver.openInputStream(DB_URI)
-//                    ?.bufferedReader()
-//                    ?.use { it.readText() }
-//                    ?: "Could not open $DB_URI"
-//            } catch (e: Exception) {
-//                Log.e("A", "Failed to read db", e)
-//                "Error: ${e.message}"
-//            }
-//
-//            statement += try {
-//                contentResolver.openInputStream(PREFS_URI)
-//                    ?.bufferedReader()
-//                    ?.use { it.readText() }
-//                    ?: "Could not open $PREFS_URI"
-//            } catch (e: Exception) {
-//                Log.e("A", "Failed to read prefs", e)
-//                "Error: ${e.message}"
-//            }
 
-            val appIds = getInstalledApplicationIds()
+            statement = ""
+
+            val providers = getExportedProviders()//.filter { it.authority?.contains("storage") == true }
 
             val list = mutableListOf<Uri>()
-
-            for (appId in appIds)
+            for (provider in providers) {
                 list.addAll(
                     listOf(
-                        "content://$appId.statements/files".toUri(),
-                        "content://$appId.statements/shared_prefs".toUri(),
-                        "content://$appId.statements/databases".toUri(),
-//                        "content://com.themis.masvs_storage.statements/databases".toUri(),
+                        "content://${provider.authority}/files".toUri(),
+                        "content://${provider.authority}/shared_prefs".toUri(),
+                        "content://${provider.authority}/databases".toUri(),
                     )
                 )
-
-
-            //  Then ask PackageManager:
-            //
-            //  val providers = packageManager
-            //      .getInstalledPackages(PackageManager.GET_PROVIDERS) // use PackageInfoFlags on API 33+
-            //      .flatMap { it.providers?.toList().orEmpty() }
-            //      .filter { it.exported }
-            //
-            //  providers.forEach {
-            //      Log.d(
-            //          "Providers",
-            //          "${it.packageName} | ${it.authority} | read=${it.readPermission} write=${it.writePermission}",
-            //      )
-            //  }
-
-            for (sublist in list) {
-                scan(contentResolver, sublist).forEach { uri ->
-                    statement += "\n $sublist"
-
-                    // Content
-                    // val text = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-
-                    statement += uri.toString().split("/").takeLast(2).joinToString("/")
-                }
-
-                statement += "\n"
             }
 
-            statement = statement.replace(Regex("""(\r?\n){3,}"""), "\n\n")
+            Log.d("DUPA", list.toString())
+
+            for (sublist in list) {
+                try {
+                    scan(contentResolver, sublist).forEach { uri ->
+                        statement += "\n $uri"
+                    }
+                } catch (e: Throwable) {
+                    Log.d("TAG", "CAUGHT $e")
+                }
+            }
         }.start()
     }
+
+    // endregion
 
     fun scan(resolver: ContentResolver, directory: Uri): List<Uri> {
         val files = mutableListOf<Uri>()
@@ -166,6 +146,13 @@ class MainActivity : ComponentActivity() {
         packageManager.getInstalledApplications(0)
             .map { it.packageName }
             .sorted()
+
+    /** Returns the exported content providers of all installed apps. */
+    @Suppress("DEPRECATION") // The replacement overload requires API 33.
+    fun getExportedProviders(): List<ProviderInfo> =
+        packageManager.getInstalledPackages(PackageManager.GET_PROVIDERS)
+            .flatMap { it.providers.orEmpty().asIterable() }
+            .filter { it.exported }
 
 
 }
